@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Маленький тест для моей малышки 💌</title>
+<title>Маленький тест для тебя 💌</title>
 <style>
   * { box-sizing: border-box; }
 
@@ -106,7 +106,7 @@
     font-size: 17px;
     line-height: 1.6;
     color: #5a4152;
-    margin: 0 0 20px;
+    margin: 0 0 16px;
     white-space: pre-line;
   }
 
@@ -116,31 +116,66 @@
     margin-bottom: 10px;
   }
 
+  /* Поиск ПВЗ */
+  .pickup-search {
+    width: 100%;
+    padding: 14px 16px;
+    font: inherit;
+    font-size: 16px;
+    color: #4a3344;
+    background: #fff;
+    border: 2px solid #ffd6e7;
+    border-radius: 14px;
+    outline: none;
+    margin-bottom: 12px;
+    transition: border-color .15s;
+  }
+
+  .pickup-search:focus {
+    border-color: #ff8fb8;
+  }
+
+  .pickup-search::placeholder {
+    color: #c79bb8;
+  }
+
+  /* Прокручиваемый список ПВЗ */
   .pickup-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 22px;
+    gap: 8px;
+    max-height: 240px;
+    overflow-y: auto;
+    margin-bottom: 16px;
+    padding-right: 4px;
+    text-align: left;
+    -webkit-overflow-scrolling: touch;
   }
 
   .pickup-btn {
     width: 100%;
-    padding: 15px 18px;
+    padding: 13px 16px;
     font: inherit;
-    font-size: 16px;
+    font-size: 15px;
     text-align: left;
     color: #4a3344;
     background: #fff6fa;
     border: 2px solid #ffd6e7;
-    border-radius: 14px;
+    border-radius: 12px;
     cursor: pointer;
     transition: all .15s ease;
+    flex-shrink: 0;
   }
 
   .pickup-btn:hover:not(:disabled) {
     background: #ffeaf4;
+    border-color: #ffb3d1;
+  }
+
+  .pickup-btn.selected {
+    background: #ffe1ef;
     border-color: #ff8fb8;
-    transform: translateY(-1px);
+    font-weight: 600;
   }
 
   .pickup-btn:disabled {
@@ -148,33 +183,45 @@
     opacity: .55;
   }
 
-  .pickup-btn.sent {
-    background: #e3f8ee;
-    border-color: #3ac47d;
-    opacity: 1;
+  .empty-msg {
+    font-size: 15px;
+    color: #a07c96;
+    text-align: center;
+    padding: 16px 8px;
+    margin: 0;
   }
 
   .status-text {
     font-size: 16px;
-    margin: 0 0 20px;
+    margin: 0 0 16px;
     color: #5a4152;
-    min-height: 24px;
+    min-height: 22px;
   }
 
-  .restart {
-    padding: 13px 28px;
+  .restart,
+  .submit-btn {
+    width: 100%;
+    padding: 14px 24px;
     font: inherit;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
     color: #fff;
     background: linear-gradient(135deg, #ff8fb8, #b38cff);
     border: none;
     border-radius: 14px;
     cursor: pointer;
-    transition: opacity .15s;
+    transition: opacity .15s, transform .15s;
+    margin-bottom: 10px;
   }
 
-  .restart:hover { opacity: .9; }
+  .restart:hover,
+  .submit-btn:hover:not(:disabled) { opacity: .92; }
+
+  .submit-btn:disabled {
+    opacity: .45;
+    cursor: default;
+    transform: none;
+  }
 </style>
 </head>
 <body>
@@ -196,10 +243,20 @@
 
     <p class="result-text">
       Твой подарочек будет ждать тебя на WB.<br>
-      Выбери, пожалуйста, удобный пункт выдачи:
+      Найди в списке и выбери удобный пункт выдачи:
     </p>
 
+    <input
+      type="text"
+      id="pickupSearch"
+      class="pickup-search"
+      placeholder="Поиск по улице (например: Гагарина)"
+      autocomplete="off"
+    >
+
     <div class="pickup-list" id="pickupList"></div>
+
+    <button class="submit-btn" id="submitPickup" disabled>Отправить выбор</button>
 
     <p class="status-text" id="statusText"></p>
 
@@ -210,7 +267,7 @@
 
 <script>
   /* ============================================================
-     1. ВОПРОСЫ ТЕСТА (меняй/добавляй сколько хочешь)
+     1. ВОПРОСЫ ТЕСТА
      ============================================================ */
   const questions = [
     {
@@ -240,7 +297,7 @@
         'Всё вместе'
       ]
     },
-     {
+    {
       q: 'Какой момент нашего общения тебе запомнился больше всего?',
       options: [
         'Наше первое сообщение',
@@ -261,7 +318,7 @@
     {
       q: 'Как я обычно тебя называю?',
       options: [
-        'Маенькая принцесса',
+        'Маленькая принцесса',
         'Солнышко',
         'Котёнок',
         'Малышка'
@@ -315,7 +372,7 @@
   ];
 
   /* ============================================================
-     2. СПИСОК ПУНКТОВ ВЫДАЧИ (ЗАМЕНИ НА СВОИ АДРЕСА!)
+     2. СПИСОК ПУНКТОВ ВЫДАЧИ (исправлены все запятые)
      ============================================================ */
   const pickupPoints = [
     'улица Доронина 19',
@@ -324,7 +381,7 @@
     'Дунина-Горкавича 11',
     'Строителей 90',
     'Гагарина 128',
-    'Красноармейская 26'
+    'Красноармейская 26',
     'Гагарина 149',
     'Шевченко 8',
     'Елены Сагандуковой 10',
@@ -381,24 +438,26 @@
   ];
 
   /* ============================================================
-     3. КЛЮЧ WEB3FORMS (ЗАМЕНИ НА СВОЙ!)
-     Получить: https://web3forms.com — Create Access Key
+     3. КЛЮЧ WEB3FORMS
      ============================================================ */
   const WEB3FORMS_KEY = '86b71c58-1e5e-4754-b040-f411e9d1d9c8';
 
   /* ============================================================
-     4. ЛОГИКА ТЕСТА (менять не обязательно)
+     4. ЛОГИКА ТЕСТА
      ============================================================ */
-  const quizEl       = document.getElementById('quiz');
-  const resultEl     = document.getElementById('result');
-  const questionEl   = document.getElementById('question');
-  const answersEl    = document.getElementById('answers');
-  const counterEl    = document.getElementById('counter');
-  const barFillEl    = document.getElementById('barFill');
-  const pickupListEl = document.getElementById('pickupList');
-  const statusTextEl = document.getElementById('statusText');
+  const quizEl        = document.getElementById('quiz');
+  const resultEl      = document.getElementById('result');
+  const questionEl    = document.getElementById('question');
+  const answersEl     = document.getElementById('answers');
+  const counterEl     = document.getElementById('counter');
+  const barFillEl     = document.getElementById('barFill');
+  const pickupListEl  = document.getElementById('pickupList');
+  const pickupSearchEl = document.getElementById('pickupSearch');
+  const submitBtn     = document.getElementById('submitPickup');
+  const statusTextEl  = document.getElementById('statusText');
 
   let index = 0;
+  let selectedPickup = null;
 
   function showQuestion() {
     const item = questions[index];
@@ -435,29 +494,58 @@
   function showResult() {
     quizEl.hidden = true;
     resultEl.hidden = false;
-    renderPickupPoints();
+    selectedPickup = null;
+    pickupSearchEl.value = '';
+    submitBtn.disabled = true;
+    statusTextEl.textContent = '';
+    renderPickupPoints('');
   }
 
   /* ============================================================
-     5. ФИНАЛЬНЫЙ ЭКРАН: ВЫБОР ПВЗ + ОТПРАВКА
+     5. ФИНАЛЬНЫЙ ЭКРАН: ПОИСК + ВЫБОР ПВЗ
      ============================================================ */
-  function renderPickupPoints() {
+  function renderPickupPoints(query) {
     pickupListEl.innerHTML = '';
-    statusTextEl.textContent = '';
+    const q = query.trim().toLowerCase();
+    const filtered = pickupPoints.filter(addr => addr.toLowerCase().includes(q));
 
-    pickupPoints.forEach((address) => {
+    if (filtered.length === 0) {
+      const p = document.createElement('p');
+      p.className = 'empty-msg';
+      p.textContent = 'Ничего не нашлось — попробуй написать улицу иначе';
+      pickupListEl.appendChild(p);
+      return;
+    }
+
+    filtered.forEach((address) => {
       const btn = document.createElement('button');
-      btn.className = 'pickup-btn';
+      btn.className = 'pickup-btn' + (address === selectedPickup ? ' selected' : '');
       btn.textContent = address;
-      btn.addEventListener('click', () => sendPickup(address, btn));
+      btn.addEventListener('click', () => selectPickup(address));
       pickupListEl.appendChild(btn);
     });
   }
 
-  async function sendPickup(address, btn) {
-    // блокируем все кнопки, пока идёт отправка
-    const allBtns = pickupListEl.querySelectorAll('.pickup-btn');
-    allBtns.forEach(b => b.disabled = true);
+  function selectPickup(address) {
+    selectedPickup = address;
+    submitBtn.disabled = false;
+    statusTextEl.textContent = '';
+
+    pickupListEl.querySelectorAll('.pickup-btn').forEach((btn) => {
+      btn.classList.toggle('selected', btn.textContent === address);
+    });
+  }
+
+  pickupSearchEl.addEventListener('input', (e) => {
+    renderPickupPoints(e.target.value);
+  });
+
+  submitBtn.addEventListener('click', async () => {
+    if (!selectedPickup) return;
+
+    submitBtn.disabled = true;
+    pickupSearchEl.disabled = true;
+    pickupListEl.querySelectorAll('.pickup-btn').forEach(b => b.disabled = true);
 
     statusTextEl.textContent = 'Отправляю...';
 
@@ -465,7 +553,7 @@
     formData.append('access_key', WEB3FORMS_KEY);
     formData.append('subject', '💌 Принцесса выбрала пункт выдачи');
     formData.append('from_name', 'Тест для принцессы');
-    formData.append('pickup_point', address);
+    formData.append('pickup_point', selectedPickup);
 
     try {
       const response = await fetch('https://api.web3forms.com/submit', {
@@ -474,17 +562,17 @@
       });
 
       if (response.ok) {
-        btn.classList.add('sent');
-        statusTextEl.textContent = 'Отправлено! Спасибо, принцесса 💕';
+        statusTextEl.textContent = `Отправлено! Спасибо, принцесса 💕\nПВЗ: ${selectedPickup}`;
       } else {
         throw new Error('bad response');
       }
     } catch (error) {
-      // разблокируем кнопки, чтобы она могла попробовать снова
-      allBtns.forEach(b => b.disabled = false);
       statusTextEl.textContent = 'Что-то пошло не так. Попробуй ещё раз 💌';
+      submitBtn.disabled = false;
+      pickupSearchEl.disabled = false;
+      pickupListEl.querySelectorAll('.pickup-btn').forEach(b => b.disabled = false);
     }
-  }
+  });
 
   /* ============================================================
      6. ПЕРЕЗАПУСК
@@ -498,7 +586,6 @@
 
   document.getElementById('restart').addEventListener('click', restart);
 
-  // старт
   showQuestion();
 </script>
 
