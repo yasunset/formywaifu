@@ -146,7 +146,7 @@
     gap: 8px;
     max-height: 240px;
     overflow-y: auto;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
     padding-right: 4px;
     text-align: left;
     -webkit-overflow-scrolling: touch;
@@ -187,8 +187,39 @@
     font-size: 15px;
     color: #a07c96;
     text-align: center;
-    padding: 16px 8px;
+    padding: 12px 8px;
     margin: 0;
+  }
+
+  /* Кнопка ручного ввода */
+  .custom-toggle {
+    display: inline-block;
+    width: 100%;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: #a05a84;
+    background: transparent;
+    border: 2px dashed #ffd6e7;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+
+  .custom-toggle:hover {
+    background: #fff6fa;
+    border-color: #ffb3d1;
+  }
+
+  /* Поле ручного ввода */
+  .custom-box {
+    margin-bottom: 14px;
+  }
+
+  .custom-box .pickup-search {
+    margin-bottom: 0;
   }
 
   .status-text {
@@ -196,6 +227,7 @@
     margin: 0 0 16px;
     color: #5a4152;
     min-height: 22px;
+    white-space: pre-line;
   }
 
   .restart,
@@ -255,6 +287,20 @@
     >
 
     <div class="pickup-list" id="pickupList"></div>
+
+    <button type="button" class="custom-toggle" id="customToggle">
+      Нет нужного пункта? Ввести адрес вручную ✏️
+    </button>
+
+    <div class="custom-box" id="customBox" hidden>
+      <input
+        type="text"
+        id="customPickup"
+        class="pickup-search"
+        placeholder="Напиши адрес или название ПВЗ"
+        autocomplete="off"
+      >
+    </div>
 
     <button class="submit-btn" id="submitPickup" disabled>Отправить выбор</button>
 
@@ -372,7 +418,7 @@
   ];
 
   /* ============================================================
-     2. СПИСОК ПУНКТОВ ВЫДАЧИ (исправлены все запятые)
+     2. СПИСОК ПУНКТОВ ВЫДАЧИ
      ============================================================ */
   const pickupPoints = [
     'улица Доронина 19',
@@ -445,16 +491,19 @@
   /* ============================================================
      4. ЛОГИКА ТЕСТА
      ============================================================ */
-  const quizEl        = document.getElementById('quiz');
-  const resultEl      = document.getElementById('result');
-  const questionEl    = document.getElementById('question');
-  const answersEl     = document.getElementById('answers');
-  const counterEl     = document.getElementById('counter');
-  const barFillEl     = document.getElementById('barFill');
-  const pickupListEl  = document.getElementById('pickupList');
+  const quizEl         = document.getElementById('quiz');
+  const resultEl       = document.getElementById('result');
+  const questionEl     = document.getElementById('question');
+  const answersEl      = document.getElementById('answers');
+  const counterEl      = document.getElementById('counter');
+  const barFillEl      = document.getElementById('barFill');
+  const pickupListEl   = document.getElementById('pickupList');
   const pickupSearchEl = document.getElementById('pickupSearch');
-  const submitBtn     = document.getElementById('submitPickup');
-  const statusTextEl  = document.getElementById('statusText');
+  const customToggleEl = document.getElementById('customToggle');
+  const customBoxEl    = document.getElementById('customBox');
+  const customPickupEl = document.getElementById('customPickup');
+  const submitBtn      = document.getElementById('submitPickup');
+  const statusTextEl   = document.getElementById('statusText');
 
   let index = 0;
   let selectedPickup = null;
@@ -496,6 +545,11 @@
     resultEl.hidden = false;
     selectedPickup = null;
     pickupSearchEl.value = '';
+    pickupSearchEl.disabled = false;
+    customPickupEl.value = '';
+    customPickupEl.disabled = false;
+    customBoxEl.hidden = true;
+    customToggleEl.textContent = 'Нет нужного пункта? Ввести адрес вручную ✏️';
     submitBtn.disabled = true;
     statusTextEl.textContent = '';
     renderPickupPoints('');
@@ -512,7 +566,7 @@
     if (filtered.length === 0) {
       const p = document.createElement('p');
       p.className = 'empty-msg';
-      p.textContent = 'Ничего не нашлось — попробуй написать улицу иначе';
+      p.textContent = 'Ничего не нашлось — попробуй написать улицу иначе или введи адрес вручную ниже';
       pickupListEl.appendChild(p);
       return;
     }
@@ -528,6 +582,7 @@
 
   function selectPickup(address) {
     selectedPickup = address;
+    customPickupEl.value = '';
     submitBtn.disabled = false;
     statusTextEl.textContent = '';
 
@@ -540,11 +595,37 @@
     renderPickupPoints(e.target.value);
   });
 
+  customToggleEl.addEventListener('click', () => {
+    customBoxEl.hidden = !customBoxEl.hidden;
+    customToggleEl.textContent = customBoxEl.hidden
+      ? 'Нет нужного пункта? Ввести адрес вручную ✏️'
+      : 'Скрыть ручной ввод';
+    if (!customBoxEl.hidden) {
+      customPickupEl.focus();
+    }
+  });
+
+  customPickupEl.addEventListener('input', () => {
+    const val = customPickupEl.value.trim();
+    if (val) {
+      selectedPickup = val;
+      submitBtn.disabled = false;
+      statusTextEl.textContent = '';
+      pickupListEl.querySelectorAll('.pickup-btn').forEach(btn => btn.classList.remove('selected'));
+    } else {
+      if (!pickupListEl.querySelector('.pickup-btn.selected')) {
+        selectedPickup = null;
+        submitBtn.disabled = true;
+      }
+    }
+  });
+
   submitBtn.addEventListener('click', async () => {
     if (!selectedPickup) return;
 
     submitBtn.disabled = true;
     pickupSearchEl.disabled = true;
+    customPickupEl.disabled = true;
     pickupListEl.querySelectorAll('.pickup-btn').forEach(b => b.disabled = true);
 
     statusTextEl.textContent = 'Отправляю...';
@@ -570,6 +651,7 @@
       statusTextEl.textContent = 'Что-то пошло не так. Попробуй ещё раз 💌';
       submitBtn.disabled = false;
       pickupSearchEl.disabled = false;
+      customPickupEl.disabled = false;
       pickupListEl.querySelectorAll('.pickup-btn').forEach(b => b.disabled = false);
     }
   });
